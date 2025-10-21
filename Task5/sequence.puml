@@ -1,0 +1,39 @@
+@startuml
+
+actor "Оператор" as operator
+participant "MES Web-app" as mes_ui
+participant "MES API" as mes_api
+participant "Cache" as cache
+database "DB" as db
+
+
+db --> cache : асинхронное кэширование\nновых заказов
+activate cache
+
+operator -> mes_ui : открывает главную страницу
+mes_ui -> mes_api: запрашивает новые заказы
+mes_api -> cache: запрашивает заказы
+mes_api <- cache : список заказов
+mes_ui <- mes_api : список заказов
+operator <- mes_ui : отображение страницы\nсо списком заказов
+
+operator -> mes_ui : открывает страницу заказа
+mes_ui -> mes_api: запрос на получение\nзаказа по ID
+mes_api -> db: получение актуальной информации о заказе
+mes_api <- db: данные заказа
+mes_ui <- mes_api: данные заказа
+operator <- mes_ui : отображение страницы заказа
+
+operator -> mes_ui : берет в работу заказ
+mes_ui -> mes_api: запрос на смену\nстатуса заказа
+mes_api -> db: обновление статуса заказа
+db --> cache : программная инвалидация\nкэша по заказу
+mes_api <- db: обновленный заказ
+mes_ui <- mes_api : обновленный заказ
+operator <- mes_ui : отображение страницы\nобновленного заказа
+
+db --> cache : асинхронное кэширование\nновых заказов
+
+deactivate cache
+
+@enduml
